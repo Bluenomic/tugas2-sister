@@ -25,7 +25,7 @@ const handlePSUpdate = (published, delivered) => {
 </script>
 
 <template>
-  <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+  <div class="container mx-auto p-4 md:p-8 max-w-[1400px]">
     <header class="mb-8 text-center">
       <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2">
         <i class="fas fa-network-wired text-blue-600 mr-2"></i> Simulasi Sistem Terdistribusi

@@ -47,7 +47,6 @@ const publishMessage = async () => {
     psStatus.publisher = 'publishing'
     addPSLog('Publisher', `Publishing ke [${topic}]: "${msg}"`)
     
-    // Emit +1 Published
     emit('update-metrics', 1, 0)
     await delay(400)
     psStatus.publisher = 'idle'
@@ -135,7 +134,7 @@ const publishMessage = async () => {
                   <span class="text-xs text-slate-500">{{ psSubscribers.length }} Subs Aktif</span>
               </div>
               <div class="flex gap-2 mb-4">
-                  <select v-model="newSubTopic" class="px-2 py-1 text-sm border rounded">
+                  <select v-model="newSubTopic" class="px-2 py-1 text-sm border rounded bg-white text-slate-900">
                       <option value="Berita">Topik: Berita</option>
                       <option value="Sistem">Topik: Sistem</option>
                       <option value="Peringatan">Topik: Peringatan</option>
@@ -146,14 +145,14 @@ const publishMessage = async () => {
               </div>
               
               <label class="block text-sm font-semibold text-slate-700 mb-2">Publish Pesan</label>
-              <div class="flex gap-2">
-                  <select v-model="psInputTopic" class="px-3 py-2 border rounded-lg bg-white outline-none focus:ring-2 focus:ring-purple-500">
+              <div class="flex flex-col sm:flex-row gap-2">
+                  <select v-model="psInputTopic" class="flex-shrink-0 px-3 py-2 border rounded-lg bg-white text-slate-900 outline-none focus:ring-2 focus:ring-purple-500">
                       <option value="Berita">Berita</option>
                       <option value="Sistem">Sistem</option>
                       <option value="Peringatan">Peringatan</option>
                   </select>
-                  <input v-model="psInputMsg" @keyup.enter="publishMessage" :disabled="psIsBusy" type="text" placeholder="Isi pesan..." class="flex-grow px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-slate-100">
-                  <button @click="publishMessage" :disabled="psIsBusy || !psInputMsg" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  <input v-model="psInputMsg" @keyup.enter="publishMessage" :disabled="psIsBusy" type="text" placeholder="Isi pesan..." class="flex-grow min-w-0 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none bg-white text-slate-900 disabled:bg-slate-100">
+                  <button @click="publishMessage" :disabled="psIsBusy || !psInputMsg" class="flex-shrink-0 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                       Publish
                   </button>
               </div>
@@ -162,12 +161,12 @@ const publishMessage = async () => {
           <!-- Log -->
           <div class="flex-grow flex flex-col">
               <h3 class="text-sm font-semibold text-slate-700 mb-2">Broker & Subs Logs</h3>
-              <div class="bg-slate-900 text-orange-400 font-mono text-sm p-3 rounded-lg h-32 overflow-y-auto log-container">
+              <div class="bg-slate-900 text-orange-400 font-mono text-[11px] p-3 rounded-lg h-32 overflow-y-auto log-container">
                   <div v-if="psLogs.length === 0" class="text-slate-500 italic">Menunggu publikasi...</div>
-                  <div v-for="(log, idx) in psLogs" :key="idx" class="mb-1">
-                      <span class="text-slate-400">[{{ log.time }}]</span> 
-                      <span :class="log.source === 'Publisher' ? 'text-purple-400' : (log.source === 'Broker' ? 'text-orange-400' : 'text-teal-400 font-bold')">[{{ log.source }}]</span>: 
-                      <span class="text-white">{{ log.message }}</span>
+                  <div v-for="(log, idx) in psLogs" :key="idx" class="mb-1 flex gap-2">
+                      <span class="text-slate-500 shrink-0 w-[85px]">[{{ log.time }}]</span> 
+                      <span :class="log.source === 'Publisher' ? 'text-purple-400' : (log.source === 'Broker' ? 'text-orange-400' : 'text-teal-400 font-bold')" class="shrink-0 w-[85px]">[{{ log.source }}]</span> 
+                      <span class="text-white break-all">{{ log.message }}</span>
                   </div>
               </div>
           </div>

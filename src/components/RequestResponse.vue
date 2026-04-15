@@ -92,7 +92,7 @@ const sendRequest = async () => {
           <div class="mb-6">
               <label class="block text-sm font-semibold text-slate-700 mb-2">Pesan Request</label>
               <div class="flex gap-2">
-                  <input v-model="rrInput" @keyup.enter="sendRequest" :disabled="rrIsBusy" type="text" placeholder="Masukkan data..." class="flex-grow px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-100">
+                  <input v-model="rrInput" @keyup.enter="sendRequest" :disabled="rrIsBusy" type="text" placeholder="Masukkan data..." class="flex-grow px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-slate-900 disabled:bg-slate-100">
                   <button @click="sendRequest" :disabled="rrIsBusy" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                       <i class="fas fa-paper-plane mr-1"></i> Send
                   </button>
@@ -102,12 +102,12 @@ const sendRequest = async () => {
           <!-- Log -->
           <div class="flex-grow flex flex-col">
               <h3 class="text-sm font-semibold text-slate-700 mb-2">Event Logs</h3>
-              <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded-lg h-40 overflow-y-auto log-container">
+              <div class="bg-slate-900 text-green-400 font-mono text-[11px] p-3 rounded-lg h-40 overflow-y-auto log-container">
                   <div v-if="rrLogs.length === 0" class="text-slate-500 italic">Menunggu komunikasi...</div>
-                  <div v-for="(log, idx) in rrLogs" :key="idx" class="mb-1">
-                      <span class="text-slate-400">[{{ log.time }}]</span> 
-                      <span :class="log.source === 'Client' ? 'text-blue-400' : 'text-green-400 font-bold'">[{{ log.source }}]</span>: 
-                      <span class="text-white">{{ log.message }}</span>
+                  <div v-for="(log, idx) in rrLogs" :key="idx" class="mb-1 flex gap-2">
+                      <span class="text-slate-500 shrink-0 w-[85px]">[{{ log.time }}]</span> 
+                      <span :class="log.source === 'Client' ? 'text-blue-400' : 'text-green-400 font-bold'" class="shrink-0 w-[65px]">[{{ log.source }}]</span> 
+                      <span class="text-white break-all">{{ log.message }}</span>
                   </div>
               </div>
           </div>
