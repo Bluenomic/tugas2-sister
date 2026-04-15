@@ -27,10 +27,10 @@ const handlePSUpdate = (published, delivered) => {
 <template>
   <div class="container mx-auto p-4 md:p-8 max-w-[1400px]">
     <header class="mb-8 text-center">
-      <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mb-2">
-        <i class="fas fa-network-wired text-blue-600 mr-2"></i> Simulasi Sistem Terdistribusi
+      <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">
+        <i class="fas fa-network-wired text-red-500 mr-2"></i> Simulasi Sistem Terdistribusi
       </h1>
-      <p class="text-slate-600">Model Komunikasi: Request-Response vs Publish-Subscribe</p>
+      <p class="text-slate-400">Model Komunikasi: Request-Response vs Publish-Subscribe</p>
     </header>
 
     <SystemMetrics 
