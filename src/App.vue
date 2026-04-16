@@ -32,7 +32,7 @@ const handlePSUpdate = (published, delivered) => {
       </h1>
       <p class="text-slate-400 max-w-2xl mx-auto">
         Membandingkan Model Komunikasi <strong>Request-Response</strong> (Steam Game Search) 
-        vs <strong>Publish-Subscribe</strong> (Notifikasi YouTube) dalam skenario dunia nyata.
+        vs <strong>Publish-Subscribe</strong> (Notifikasi YouTube).
       </p>
     </header>
 

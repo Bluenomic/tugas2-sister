@@ -28,7 +28,7 @@ const addSubscriber = () => {
     if(psSubscribers.value.length >= 4 || !newSubTopic.value) return
     psSubscribers.value.push({
         id: subIdCounter++,
-        name: `User #${subIdCounter}`,
+        name: `Subscriber #${subIdCounter}`,
         topic: newSubTopic.value,
         status: 'idle',
         icon: 'fa-user'
@@ -43,6 +43,16 @@ const availableTopics = computed(() => {
     const topics = psSubscribers.value.map(s => s.topic)
     return [...new Set(topics)]
 })
+
+// Menghitung posisi vertical untuk paket (dalam persentase)
+const getSubVerticalPos = (subId) => {
+    const index = psSubscribers.value.findIndex(s => s.id === subId)
+    if (index === -1) return 50
+    const total = psSubscribers.value.length
+    if (total === 1) return 50
+    // Distribusi merata berdasarkan urutan flex-col
+    return (index / (total - 1)) * 80 + 10 // Rentang 10% - 90%
+}
 
 const publishMessage = async () => {
     if(!psInputMsg.value || psIsBusy.value) return
@@ -75,7 +85,12 @@ const publishMessage = async () => {
             matchesFound++
             setTimeout(async () => {
                 const packetId = Date.now() + index
-                psStatus.packets.push({ id: packetId, type: 'to-sub', subId: sub.id })
+                psStatus.packets.push({ 
+                    id: packetId, 
+                    type: 'to-sub', 
+                    subId: sub.id,
+                    top: getSubVerticalPos(sub.id)
+                })
                 
                 await delay(600)
                 psStatus.packets = psStatus.packets.filter(p => p.id !== packetId)
@@ -106,7 +121,7 @@ const publishMessage = async () => {
       
       <div class="p-6 flex-grow flex flex-col">
           <!-- Visualisasi -->
-          <div class="flex items-center justify-between mb-8 bg-slate-950 p-4 rounded-lg border border-slate-800 relative min-h-[220px]">
+          <div class="flex items-center justify-between mb-8 bg-slate-950 p-4 rounded-lg border border-slate-800 relative min-h-[240px]">
               
               <!-- Publisher -->
               <div :class="psStatus.publisher === 'idle' ? 'node-idle border-slate-700' : 'node-active border-red-500 bg-red-950/30'" 
@@ -115,7 +130,7 @@ const publishMessage = async () => {
                   <span class="font-bold text-[10px] text-slate-300">Creator</span>
               </div>
 
-              <!-- Jaringan -->
+              <!-- Jaringan Publisher -> Broker -->
               <div class="flex-grow h-1 bg-slate-800 mx-2 relative">
                    <div v-for="p in psStatus.packets.filter(x => x.type === 'to-broker')" :key="p.id" class="packet-to-broker absolute top-[-10px]">
                        <i class="fas fa-cloud-upload-alt text-red-500 text-xs"></i>
@@ -129,18 +144,31 @@ const publishMessage = async () => {
                   <span class="font-bold text-[10px] text-slate-300 leading-tight">YouTube<br>Notification</span>
               </div>
 
-              <!-- Jaringan -->
-              <div class="flex-grow mx-2 relative h-full min-w-[40px]">
+              <!-- Jaringan Broker -> Subscribers (Dynamic Lines) -->
+              <div class="flex-grow mx-2 relative h-full min-w-[60px] flex items-center">
+                  <!-- Garis SVG Dinamis -->
+                  <svg class="absolute inset-0 w-full h-full pointer-events-none">
+                      <!-- Jalur Utama dari Broker -->
+                      <line x1="0" y1="50%" x2="20" y2="50%" stroke="#1e293b" stroke-width="2" />
+                      <!-- Garis Backbone Vertikal -->
+                      <line x1="20" y1="10%" x2="20" y2="90%" stroke="#1e293b" stroke-width="2" />
+                      <!-- Garis ke setiap Subscriber -->
+                      <line v-for="sub in psSubscribers" :key="'line-'+sub.id" 
+                            x1="20" :y1="getSubVerticalPos(sub.id) + '%'" 
+                            x2="100%" :y2="getSubVerticalPos(sub.id) + '%'" 
+                            stroke="#1e293b" stroke-width="2" />
+                  </svg>
+
+                  <!-- Animasi Paket Lonceng -->
                   <div v-for="p in psStatus.packets.filter(x => x.type === 'to-sub')" :key="p.id" 
-                       class="packet-to-sub absolute text-red-500 text-xs"
-                       :style="{ top: '50%' }">
+                       class="packet-to-sub absolute text-red-500 text-xs z-20"
+                       :style="{ top: p.top + '%', transform: 'translateY(-50%)' }">
                        <i class="fas fa-bell animate-swing"></i>
                   </div>
-                  <div class="absolute inset-y-0 left-0 w-1 bg-slate-800 rounded-full"></div>
               </div>
 
               <!-- Subscribers List -->
-              <div class="flex flex-col gap-2 z-10">
+              <div class="flex flex-col justify-between h-full py-2 z-10 gap-4">
                   <div v-for="sub in psSubscribers" :key="sub.id" 
                        :class="sub.status === 'idle' ? 'border-slate-700' : 'border-red-500 bg-red-950/30 node-active'"
                        class="flex flex-col items-center p-2 border-2 rounded-lg bg-slate-900 w-32 relative group">
