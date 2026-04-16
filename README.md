@@ -41,6 +41,6 @@ npm run dev
 Buka browser di `http://localhost:5173`.
 
 ---
-*Tugas 2 - Sistem Paralel dan Terdistribusi*
+*Tugas 2 - Sistem Paralel dan Terdistribusi*    
 Nama: Imam Dzulvan Muffid    
 NIM: 11231031
