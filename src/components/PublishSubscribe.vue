@@ -3,17 +3,18 @@ import { ref, reactive, computed } from 'vue'
 
 const emit = defineEmits(['update-metrics'])
 
-const psInputTopic = ref("Berita")
-const psInputMsg = ref("Pembaruan sistem v2.0 rilis")
+const psInputTopic = ref("penguinz0")
+const psInputMsg = ref("This situation is crazy")
 const psIsBusy = ref(false)
 const psLogs = ref([])
-const psStatus = reactive({ publisher: 'idle', broker: 'idle' })
+const psStatus = reactive({ publisher: 'idle', broker: 'idle', packets: [] })
 
 let subIdCounter = 1
-const newSubTopic = ref("Berita")
+const newSubTopic = ref("penguinz0")
 const psSubscribers = ref([
-    { id: subIdCounter++, topic: 'Berita', status: 'idle', messages: 0 },
-    { id: subIdCounter++, topic: 'Sistem', status: 'idle', messages: 0 }
+    { id: subIdCounter++, name: 'Subscriber #1', topic: 'penguinz0', status: 'idle', icon: 'fa-user' },
+    { id: subIdCounter++, name: 'Subscriber #2', topic: 'penguinz0', status: 'idle', icon: 'fa-user' },
+    { id: subIdCounter++, name: 'Subscriber #3', topic: 'Tom Scott', status: 'idle', icon: 'fa-user' }
 ])
 
 const getTime = () => new Date().toLocaleTimeString('id-ID', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit', fractionalSecondDigits: 2 })
@@ -27,12 +28,11 @@ const addSubscriber = () => {
     if(psSubscribers.value.length >= 4 || !newSubTopic.value) return
     psSubscribers.value.push({
         id: subIdCounter++,
+        name: `User #${subIdCounter}`,
         topic: newSubTopic.value,
         status: 'idle',
-        messages: 0
+        icon: 'fa-user'
     })
-    // Otomatis muncul di baris Publish Pesan
-    psInputTopic.value = newSubTopic.value
 }
 
 const removeSubscriber = (id) => {
@@ -51,37 +51,46 @@ const publishMessage = async () => {
     const topic = psInputTopic.value
     const msg = psInputMsg.value
 
+    // 1. Creator Upload Video
     psStatus.publisher = 'publishing'
-    addPSLog('Publisher', `Publishing ke [${topic}]: "${msg}"`)
-    
+    addPSLog('Creator', `Channel [${topic}] mengunggah video: "${msg}"`)
     emit('update-metrics', 1, 0)
-    await delay(400)
+    
+    // Animasi ke YouTube Server
+    psStatus.packets.push({ id: Date.now(), type: 'to-broker' })
+    await delay(600)
+    psStatus.packets = []
     psStatus.publisher = 'idle'
 
+    // 2. YouTube Server Processing
     psStatus.broker = 'routing'
-    addPSLog('Broker', `Menerima pesan, routing topologi [${topic}]...`)
-    await delay(500)
+    addPSLog('YouTube Server', `Memproses notifikasi untuk subscriber channel [${topic}]...`)
+    await delay(800)
     psStatus.broker = 'idle'
 
+    // 3. YouTube Server mengirim ke Subscriber
     let matchesFound = 0
-    psSubscribers.value.forEach(sub => {
+    psSubscribers.value.forEach((sub, index) => {
         if (sub.topic === topic) {
             matchesFound++
-            setTimeout(() => {
-                sub.status = 'receiving'
-                addPSLog(`Sub #${sub.id}`, `Diterima: "${msg}"`)
-                sub.messages++
+            setTimeout(async () => {
+                const packetId = Date.now() + index
+                psStatus.packets.push({ id: packetId, type: 'to-sub', subId: sub.id })
                 
-                // Emit +1 Delivered secara asinkron
+                await delay(600)
+                psStatus.packets = psStatus.packets.filter(p => p.id !== packetId)
+                
+                sub.status = 'receiving'
+                addPSLog(sub.name, `Notifikasi: "${msg}" muncul di HP!`)
                 emit('update-metrics', 0, 1)
                 
-                setTimeout(() => { sub.status = 'idle' }, 600)
-            }, 200 + Math.random() * 400) 
+                setTimeout(() => { sub.status = 'idle' }, 800)
+            }, index * 200) 
         }
     })
 
     if(matchesFound === 0) {
-        addPSLog('Broker', `Warning: Tidak ada subscriber aktif untuk topik [${topic}]`)
+        addPSLog('YouTube Server', `Info: Video diunggah, tapi tidak ada subscriber aktif untuk channel [${topic}]`)
     }
 
     psIsBusy.value = false
@@ -91,83 +100,94 @@ const publishMessage = async () => {
 <template>
   <section class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 overflow-hidden flex flex-col">
       <div class="bg-red-950/40 text-white p-4 border-b border-red-900/30">
-          <h2 class="text-lg font-bold"><i class="fas fa-broadcast-tower mr-2 text-red-500"></i> Model Publish-Subscribe</h2>
+          <h2 class="text-lg font-bold"><i class="fab fa-youtube mr-2 text-red-500"></i> Pub-Sub: Skenario Notifikasi YouTube</h2>
+          <p class="text-[11px] text-slate-400 mt-1 italic">Interaksi asinkron: Creator hanya upload sekali, YouTube menyebarkan notifikasi ke jutaan subscriber.</p>
       </div>
       
       <div class="p-6 flex-grow flex flex-col">
           <!-- Visualisasi -->
-          <div class="flex items-center justify-between mb-8 bg-slate-950 p-4 rounded-lg border border-slate-800 relative overflow-x-auto min-h-[160px]">
+          <div class="flex items-center justify-between mb-8 bg-slate-950 p-4 rounded-lg border border-slate-800 relative min-h-[220px]">
               
+              <!-- Publisher -->
               <div :class="psStatus.publisher === 'idle' ? 'node-idle border-slate-700' : 'node-active border-red-500 bg-red-950/30'" 
-                   class="flex flex-col items-center p-3 border-2 rounded-xl bg-slate-900 min-w-[80px] z-10">
-                  <i class="fas fa-bullhorn text-2xl text-red-500 mb-1"></i>
-                  <span class="font-bold text-[10px] text-slate-300">Publisher</span>
+                   class="flex flex-col items-center p-3 border-2 rounded-xl bg-slate-900 min-w-[85px] z-10">
+                  <i class="fas fa-video text-2xl text-red-500 mb-1"></i>
+                  <span class="font-bold text-[10px] text-slate-300">Creator</span>
               </div>
 
-              <div class="flex-grow h-1 bg-slate-800 mx-2 relative z-0">
-                   <div v-if="psStatus.publisher !== 'idle'" class="absolute h-full bg-red-500 w-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]"></div>
+              <!-- Jaringan -->
+              <div class="flex-grow h-1 bg-slate-800 mx-2 relative">
+                   <div v-for="p in psStatus.packets.filter(x => x.type === 'to-broker')" :key="p.id" class="packet-to-broker absolute top-[-10px]">
+                       <i class="fas fa-cloud-upload-alt text-red-500 text-xs"></i>
+                   </div>
               </div>
 
+              <!-- Broker -->
               <div :class="psStatus.broker === 'idle' ? 'node-idle border-slate-700' : 'node-active border-red-500 bg-red-950/30'" 
-                   class="flex flex-col items-center p-4 border-2 rounded-xl bg-slate-900 min-w-[90px] z-10">
-                  <i class="fas fa-satellite-dish text-3xl text-red-400 mb-1"></i>
-                  <span class="font-bold text-[10px] text-slate-300">Broker</span>
-                  <span class="text-[9px] bg-slate-800 text-red-400 px-2 rounded mt-1 border border-red-900/30">Topic Manager</span>
+                   class="flex flex-col items-center p-4 border-2 rounded-xl bg-slate-900 min-w-[110px] z-10 text-center">
+                  <i class="fab fa-youtube text-3xl text-red-600 mb-1"></i>
+                  <span class="font-bold text-[10px] text-slate-300 leading-tight">YouTube<br>Notification</span>
               </div>
 
-              <div class="flex-grow mx-2 relative z-0 h-full flex flex-col justify-center">
-                   <div v-if="psStatus.broker !== 'idle'" class="h-1 bg-red-400 w-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]"></div>
-                   <div v-else class="h-1 bg-slate-800 w-full"></div>
+              <!-- Jaringan -->
+              <div class="flex-grow mx-2 relative h-full min-w-[40px]">
+                  <div v-for="p in psStatus.packets.filter(x => x.type === 'to-sub')" :key="p.id" 
+                       class="packet-to-sub absolute text-red-500 text-xs"
+                       :style="{ top: '50%' }">
+                       <i class="fas fa-bell animate-swing"></i>
+                  </div>
+                  <div class="absolute inset-y-0 left-0 w-1 bg-slate-800 rounded-full"></div>
               </div>
 
+              <!-- Subscribers List -->
               <div class="flex flex-col gap-2 z-10">
                   <div v-for="sub in psSubscribers" :key="sub.id" 
                        :class="sub.status === 'idle' ? 'border-slate-700' : 'border-red-500 bg-red-950/30 node-active'"
-                       class="flex flex-col items-center p-2 border-2 rounded-lg bg-slate-900 w-24 relative group">
+                       class="flex flex-col items-center p-2 border-2 rounded-lg bg-slate-900 w-32 relative group">
                       <button @click="removeSubscriber(sub.id)" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">
                           <i class="fas fa-times"></i>
                       </button>
-                      <i class="fas fa-laptop-code text-red-400 mb-1"></i>
-                      <span class="font-bold text-[10px] text-slate-300">Sub #{{ sub.id }}</span>
-                      <span class="text-[9px] bg-slate-950 text-slate-400 px-1 border border-slate-800 rounded truncate max-w-full">{{ sub.topic }}</span>
+                      <i :class="['fas', sub.icon, 'text-red-400 mb-1']"></i>
+                      <span class="font-bold text-[10px] text-slate-200 truncate w-full text-center">{{ sub.name }}</span>
+                      <span class="text-[9px] bg-slate-950 text-slate-400 px-1 border border-slate-800 rounded truncate max-w-full">Sub: {{ sub.topic }}</span>
                   </div>
               </div>
           </div>
 
           <!-- Kontrol -->
           <div class="mb-4 bg-slate-950 p-3 rounded-lg border border-slate-800">
-              <div class="flex justify-between items-center mb-2">
-                  <label class="block text-sm font-semibold text-slate-400">Manajemen Subscriber</label>
-                  <span class="text-xs text-slate-500">{{ psSubscribers.length }} Subs Aktif</span>
-              </div>
-              <div class="flex gap-2 mb-4">
-                  <input v-model="newSubTopic" type="text" placeholder="Nama Topik..." class="px-3 py-1 text-sm border border-slate-700 rounded bg-slate-900 text-white focus:ring-1 focus:ring-red-500 outline-none w-40">
-                  <button @click="addSubscriber" :disabled="psSubscribers.length >= 4 || !newSubTopic" class="bg-red-900/50 hover:bg-red-800/50 text-red-200 border border-red-800/50 px-3 py-1 text-sm rounded transition-colors disabled:opacity-30">
-                      <i class="fas fa-plus mr-1"></i> Add Sub
-                  </button>
-              </div>
-              
-              <label class="block text-sm font-semibold text-slate-400 mb-2">Publish Pesan</label>
-              <div class="flex flex-col sm:flex-row gap-2">
-                  <select v-model="psInputTopic" class="flex-shrink-0 w-full sm:w-40 px-3 py-2 border border-slate-700 rounded-lg bg-slate-900 text-white outline-none focus:ring-2 focus:ring-red-500">
-                      <option v-for="topic in availableTopics" :key="topic" :value="topic">{{ topic }}</option>
-                      <option v-if="availableTopics.length === 0" disabled value="">Tidak ada topik</option>
-                  </select>
-                  <input v-model="psInputMsg" @keyup.enter="publishMessage" :disabled="psIsBusy" type="text" placeholder="Isi pesan..." class="flex-grow min-w-0 px-4 py-2 border border-slate-700 rounded-lg focus:ring-2 focus:ring-red-500 outline-none bg-slate-950 text-white disabled:bg-slate-900">
-                  <button @click="publishMessage" :disabled="psIsBusy || !psInputMsg" class="flex-shrink-0 bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-red-900/20">
-                      Publish
-                  </button>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                      <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Tambah Subscriber Baru</label>
+                      <div class="flex gap-2">
+                          <input v-model="newSubTopic" type="text" placeholder="Nama Channel..." class="flex-grow px-3 py-1.5 text-xs border border-slate-700 rounded bg-slate-900 text-white focus:ring-1 focus:ring-red-500 outline-none">
+                          <button @click="addSubscriber" :disabled="psSubscribers.length >= 4 || !newSubTopic" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 text-xs rounded border border-slate-700 transition-colors disabled:opacity-30">
+                              <i class="fas fa-plus"></i>
+                          </button>
+                      </div>
+                  </div>
+                  <div>
+                      <label class="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Upload Video Baru (Publish)</label>
+                      <div class="flex gap-2">
+                          <select v-model="psInputTopic" class="w-28 px-2 py-1.5 text-xs border border-slate-700 rounded bg-slate-900 text-white outline-none">
+                              <option v-for="topic in availableTopics" :key="topic" :value="topic">{{ topic }}</option>
+                          </select>
+                          <button @click="publishMessage" :disabled="psIsBusy || !psInputMsg" class="flex-grow bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-xs rounded font-bold transition-all shadow-lg shadow-red-900/20">
+                              UPLOAD VIDEO
+                          </button>
+                      </div>
+                  </div>
               </div>
           </div>
 
           <!-- Log -->
           <div class="flex-grow flex flex-col">
-              <h3 class="text-sm font-semibold text-slate-400 mb-2 uppercase tracking-tight">Broker & Subs Logs</h3>
+              <h3 class="text-xs font-semibold text-slate-400 mb-2 uppercase tracking-tight">YouTube Network Activity</h3>
               <div class="bg-black text-red-400 font-mono text-[11px] p-3 rounded-lg h-32 overflow-y-auto log-container border border-slate-800">
-                  <div v-if="psLogs.length === 0" class="text-slate-700 italic">Menunggu publikasi...</div>
+                  <div v-if="psLogs.length === 0" class="text-slate-700 italic">Menunggu Creator mengunggah video...</div>
                   <div v-for="(log, idx) in psLogs" :key="idx" class="mb-1 flex gap-2">
                       <span class="text-slate-600 shrink-0 w-[85px]">[{{ log.time }}]</span> 
-                      <span :class="log.source === 'Publisher' ? 'text-red-500' : (log.source === 'Broker' ? 'text-red-400' : 'text-red-300 font-bold')" class="shrink-0 w-[85px]">[{{ log.source }}]</span> 
+                      <span :class="log.source === 'Creator' ? 'text-red-500 font-bold' : (log.source === 'YouTube Server' ? 'text-red-400' : 'text-blue-400')" class="shrink-0 w-[100px] truncate">[{{ log.source }}]</span> 
                       <span class="text-slate-300 break-all">{{ log.message }}</span>
                   </div>
               </div>
@@ -180,28 +200,34 @@ const publishMessage = async () => {
 .node-active {
     box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
     transform: scale(1.02);
-    transition: all 0.3s ease;
 }
-.node-idle {
-    transition: all 0.3s ease;
+.packet-to-broker {
+    animation: moveRightPS 0.6s linear forwards;
 }
+.packet-to-sub {
+    animation: moveRightPS 0.6s linear forwards;
+}
+
+@keyframes moveRightPS {
+    0% { left: 0; opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+}
+
+@keyframes swing {
+    0% { transform: rotate(0); }
+    25% { transform: rotate(15deg); }
+    50% { transform: rotate(-15deg); }
+    75% { transform: rotate(10deg); }
+    100% { transform: rotate(0); }
+}
+.animate-swing {
+    animation: swing 0.5s ease-in-out infinite;
+}
+
 .log-container::-webkit-scrollbar { width: 6px; }
 .log-container::-webkit-scrollbar-track { background: #0f172a; border-radius: 4px; }
 .log-container::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 .log-container::-webkit-scrollbar-thumb:hover { background: #ef4444; }
-</style>
-
-<style scoped>
-.node-active {
-    box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
-    transform: scale(1.02);
-    transition: all 0.3s ease;
-}
-.node-idle {
-    transition: all 0.3s ease;
-}
-.log-container::-webkit-scrollbar { width: 6px; }
-.log-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-.log-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-.log-container::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 </style>
